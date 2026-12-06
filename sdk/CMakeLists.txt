@@ -32,6 +32,8 @@
 # *
 # */
 
+
+
 # Sources mirroring sdk/Makefile (BUILD_TARGET_PLATFORM=Linux / Darwin) plus the
 # win32 sources used by the Visual Studio workspaces.
 set(RPLIDAR_SDK_SOURCES
@@ -79,6 +81,7 @@ target_include_directories(sl_lidar_sdk
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dataunpacker
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dataunpacker/unpacker)
@@ -100,15 +103,50 @@ if(WIN32)
     target_link_libraries(sl_lidar_sdk PUBLIC ws2_32 winmm)
 endif()
 
-# Install rules (used by CPack packaging).
-install(TARGETS sl_lidar_sdk
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+include(CMakePackageConfigHelpers)
+configure_package_config_file(
+  RPLiDARSDKConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/cmake/RPLiDARSDKConfig.cmake"
+  INSTALL_DESTINATION lib/cmake/rplidar_sdk
+)
+
+
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/cmake/RPLiDARSDKConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY AnyNewerVersion
+)
+
+set(ConfigPackageLocation lib/cmake/rplidar_sdk)
+
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT RPLiDARSDK)
+
+
+install(EXPORT RPLiDARSDK
+    FILE RPLiDARSDKTargets.cmake
+    NAMESPACE RPLiDARSDK::
+    DESTINATION lib/cmake/rplidar_sdk
+    COMPONENT RPLiDARSDK
+)
+
+install(FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake/RPLiDARSDKConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake/RPLiDARSDKConfigVersion.cmake"
+    DESTINATION ${ConfigPackageLocation}
+    COMPONENT RPLiDARSDK
+)
+install(TARGETS sl_lidar_sdk EXPORT RPLiDARSDK
+        COMPONENT RPLiDARSDK
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib
+        INCLUDES DESTINATION include
+)
 
 # Output name and location mirroring mak_def.inc: output/<Platform>/<Config>/libsl_lidar_sdk.a
 #set_target_properties(sl_lidar_sdk PROPERTIES
 #    OUTPUT_NAME sl_lidar_sdk
 #    ARCHIVE_OUTPUT_DIRECTORY "${RPLIDAR_OUTPUT_ROOT}/$<CONFIG>")
+#
