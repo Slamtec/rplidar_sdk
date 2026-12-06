@@ -37,6 +37,18 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
+      - name: Install NSIS (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
+
+      - name: Verify NSIS (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: where.exe makensis
+
       - name: Package
         run: cmake --build build --target package --config Release
 
