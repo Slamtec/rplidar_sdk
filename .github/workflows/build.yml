@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: linux
+            package-glob: build/*.deb
+          - os: macos-latest
+            artifact: macos
+            package-glob: build/*.dmg
+          - os: windows-latest
+            artifact: windows
+            package-glob: build/*.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Package
+        run: cmake --build build --target package --config Release
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rplidar-sdk-${{ matrix.artifact }}
+          path: ${{ matrix.package-glob }}
+          if-no-files-found: error

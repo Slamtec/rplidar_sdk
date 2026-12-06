@@ -62,6 +62,36 @@ Please make sure you have make and g++ installed, and then just invoke make in t
 
 The Makefile compiles Release build by default, and you can also use `make DEBUG=1` to compile Debug builds.
 
+Packaging (CMake)
+------------------
+
+A CMake-based build is provided for Linux, macOS and Windows. It also produces installable packages via CPack:
+
+    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    cmake --build build --target package   # or: cpack --config build/CPackConfig.cmake
+
+The package produced depends on the host platform:
+
+* Linux (Debian/Ubuntu): a `.deb` package (SDK static library, headers, demo applications and license). Requires `dpkg-deb`.
+* Windows: an NSIS installer (`.exe`). Requires NSIS (`makensis`) to be installed.
+* macOS: a `.dmg` disk image (via the CPack DragNDrop generator). Built with `hdiutil`, which is part of macOS.
+
+CI & Releases
+-------------
+
+GitHub Actions workflows live in `.github/workflows/`:
+
+* `build.yml` — builds and packages the SDK on Ubuntu, macOS and Windows for every push to `master`/`main` and every pull request. The produced packages are uploaded as build artifacts.
+* `release.yml` — builds and packages the SDK on all three platforms when a tag matching `v*` is pushed (e.g. `v2.1.0`), then creates a GitHub release for that tag with the `.deb`, `.dmg` and `.exe` attached.
+
+To cut a release:
+
+    git tag v2.1.0
+    git push origin v2.1.0
+
+The workflow then builds all packages and creates the GitHub release automatically.
+
 Cross Compile
 -------------
 
